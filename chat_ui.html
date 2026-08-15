@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smiley Healthcare Assistant</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body { background-color: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .chat-container { width: 400px; height: 600px; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; }
+    .chat-header { background: #007bff; color: white; padding: 15px; font-weight: bold; text-align: center; }
+    .chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .message { max-width: 80%; padding: 10px 14px; border-radius: 15px; font-size: 14px; line-height: 1.4; white-space: pre-wrap; }
+    .user-message { background: #007bff; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+    .bot-message { background: #e9ecef; color: #333; align-self: flex-start; border-bottom-left-radius: 2px; }
+    .input-area { display: flex; border-top: 1px solid #ddd; padding: 10px; background: #fff; }
+    .input-area input { flex: 1; border: 1px solid #ccc; border-radius: 20px; padding: 10px 15px; outline: none; }
+    .input-area button { background: #007bff; color: white; border: none; padding: 10px 18px; margin-left: 8px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+    .input-area button:hover { background: #0056b3; }
+  </style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">Smiley Assistant</div>
+  <div class="chat-box" id="chatBox">
+    <div class="message bot-message">Hello! I am Smiley, your virtual healthcare assistant. Before we proceed, I need to ensure your safety. Are you currently experiencing a medical emergency?</div>
+  </div>
+  <div class="input-area">
+    <input type="text" id="userInput" placeholder="Type your message..." onkeypress="handleKeyPress(event)" />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+  
+  const N8N_WEBHOOK_URL = "https://enlarging-attain-qualify.ngrok-free.dev/webhook/smiley-chat"; 
+
+  
+  let sessionId = localStorage.getItem("chat_session_id") || "sess_" + Math.random().toString(36).substring(2, 9);
+  localStorage.setItem("chat_session_id", sessionId);
+
+  async function sendMessage() {
+    const inputField = document.getElementById("userInput");
+    const chatBox = document.getElementById("chatBox");
+    const text = inputField.value.trim();
+
+    if (!text) return;
+
+    
+    appendMessage(text, "user-message");
+    inputField.value = "";
+
+    
+    const typingId = appendMessage("Typing...", "bot-message");
+
+    try {
+      
+      const response = await fetch(N8N_WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chatInput: text,
+          sessionId: sessionId
+        })
+      });
+
+      const data = await response.json();
+      
+  
+      document.getElementById(typingId).remove();
+      appendMessage(data.reply || "Sorry, I couldn't process that response.", "bot-message");
+
+    } catch (error) {
+      document.getElementById(typingId).remove();
+      appendMessage("Error connecting to server. Please try again.", "bot-message");
+      console.error("Webhook Error:", error);
+    }
+  }
+
+  function appendMessage(text, className) {
+    const chatBox = document.getElementById("chatBox");
+    const msgDiv = document.createElement("div");
+    const msgId = "msg_" + Math.random().toString(36).substring(2, 9);
+    
+    msgDiv.id = msgId;
+    msgDiv.className = `message ${className}`;
+    msgDiv.textContent = text;
+    
+    chatBox.appendChild(msgDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+    return msgId;
+  }
+
+  function handleKeyPress(event) {
+    if (event.key === "Enter") sendMessage();
+  }
+</script>
+
+</body>
+</html>
